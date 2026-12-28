@@ -156,7 +156,7 @@ def resolve_symbol_to_object(
         return resolve_symbol_to_object(node.value, scope, [node.attr] + _chain)
     else:
         raise TypeError(
-            f"Cannot resolve symbol {node} while building the symbol chain "
+            f"Cannot resolve symbol '{ast.unparse(node)}' while building the symbol chain "
             f"'{'.'.join(_chain)}'. Expected an ast.Name or chain of ast.Attribute "
             f"and ast.Name, but got {node}."
         )

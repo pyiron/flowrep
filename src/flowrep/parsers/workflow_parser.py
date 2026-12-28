@@ -309,9 +309,10 @@ class WorkflowParser(ast.NodeVisitor, parser_protocol.BodyWalker):
             )
         elif rhs is not None and constant_parser.try_parse_constant(rhs)[0]:
             raise ValueError(
-                "Workflow python definitions accept constants only as call "
-                "arguments (e.g. f(x, 5)); a bare literal assignment like "
-                "'some_var = 5' is no longer supported."
+                f"Workflow python definitions accept constants only as call "
+                f"arguments (e.g. f(x, 5)); a bare literal assignment like "
+                f"'some_var = 5' is no longer supported (got "
+                f"{parser_helpers.format_ast(body)})."
             )
         elif isinstance(rhs, ast.Name):
             if len(new_symbols) != 1:
@@ -325,7 +326,7 @@ class WorkflowParser(ast.NodeVisitor, parser_protocol.BodyWalker):
                 f"Workflow python definitions can only interpret assignments with "
                 f"a call, empty list, symbol alias, or attribute/item "
                 f"access rooted at a known workflow symbol on the right-hand-side, "
-                f"but ast found {type(rhs)}"
+                f"but ast found {type(rhs)} ({parser_helpers.format_ast(rhs)})"
             )
 
     def _digest_flow_control(
@@ -422,7 +423,8 @@ class WorkflowParser(ast.NodeVisitor, parser_protocol.BodyWalker):
         if node.module is None or node.level > 0:
             raise ValueError(
                 f"Relative imports are not supported in workflow definitions. "
-                f"Encountered importing from {node.module}."
+                f"Encountered {parser_helpers.format_ast(node)} importing from "
+                f"{node.module}."
             )
         module = importlib.import_module(node.module)
         for alias in node.names:
@@ -442,7 +444,8 @@ class WorkflowParser(ast.NodeVisitor, parser_protocol.BodyWalker):
             raise TypeError(
                 f"Workflow python definitions can only append a symbol, or an "
                 f"attribute or item of one, to an accumulator, but "
-                f"'{used_accumulator}.append(...)' got {type(appended).__name__}. "
+                f"'{used_accumulator}.append(...)' got {type(appended).__name__} "
+                f"({parser_helpers.format_ast(appended)}). "
                 f"Bind the value to a symbol first."
             )
         appended_symbol = appended.id
@@ -471,7 +474,7 @@ class WorkflowParser(ast.NodeVisitor, parser_protocol.BodyWalker):
             f"Workflow python definitions can only interpret a subset of assignments, "
             f"and flow controls (for/while/if/try) and (when parsing a function "
             f"definition) a return, but ast found "
-            f"{type(stmt)}"
+            f"{type(stmt)} ({parser_helpers.format_ast(stmt)})"
         )
 
 

@@ -278,16 +278,24 @@ def _parse_single_for_header(
     # Check for zip()
     if isinstance(iter_expr, ast.Call) and _is_zip_call(iter_expr):
         if not isinstance(target, ast.Tuple):
-            raise ValueError("zip() iteration requires tuple unpacking")
+            raise ValueError(
+                f"zip() iteration requires tuple unpacking, got "
+                f"{parser_helpers.format_ast(target)} in "
+                f"{parser_helpers.format_ast(iter_expr)}"
+            )
 
         vars_list = [elt.id for elt in target.elts if isinstance(elt, ast.Name)]
         if len(vars_list) != len(target.elts):
-            raise ValueError("zip() iteration targets must be simple names")
+            raise ValueError(
+                f"zip() iteration targets must be simple names, got "
+                f"{parser_helpers.format_ast(target)}"
+            )
 
         if len(vars_list) != len(iter_expr.args):
             raise ValueError(
                 f"zip() variable count ({len(vars_list)}) must match "
-                f"argument count ({len(iter_expr.args)})"
+                f"argument count ({len(iter_expr.args)}) in "
+                f"'for {ast.unparse(target)} in {ast.unparse(iter_expr)}'"
             )
 
         axes = []
@@ -303,11 +311,15 @@ def _parse_single_for_header(
     elif isinstance(target, ast.Tuple):
         # for a, b in items (tuple unpacking without zip)
         raise ValueError(
-            "Tuple unpacking in for-nodes requires zip(). "
-            "Use 'for a, b in zip(as, bs):' instead of 'for a, b in items:'"
+            f"Tuple unpacking in for-nodes requires zip() "
+            f"(got 'for {ast.unparse(target)} in {ast.unparse(iter_expr)}'). "
+            f"Use 'for a, b in zip(as, bs):' instead of 'for a, b in items:'"
         )
     else:
-        raise ValueError(f"Unsupported for iteration target: {type(target)}")
+        raise ValueError(
+            f"Unsupported for iteration target: {type(target)} "
+            f"({parser_helpers.format_ast(target)})"
+        )
 
 
 def _is_zip_call(node: ast.Call) -> bool:

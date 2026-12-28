@@ -2,8 +2,13 @@ import ast
 import types
 import unittest
 
-from flowrep import base_models, edge_models
-from flowrep.parsers import constant_parser, parser_helpers, symbol_scope
+from flowrep import base_models, edge_models, std
+from flowrep.parsers import (
+    constant_parser,
+    parser_helpers,
+    symbol_scope,
+    workflow_parser,
+)
 from flowrep.prospective import atomic_recipe, helper_models
 
 from flowrep_static import makers
@@ -593,3 +598,82 @@ class TestConsumeCallArguments(unittest.TestCase):
                 ): edge_models.SourceHandle(node="upstream_0", port="out"),
             },
         )
+
+
+class TestParserErrorMessagesIncludeSource(unittest.TestCase):
+    def test_format_ast(self):
+        expr = ast.parse("foo(x + 1)", mode="eval").body
+        self.assertEqual(parser_helpers.format_ast(expr), "'foo(x + 1)'")
+        self.assertEqual(parser_helpers.format_ast(None), "None")
+
+    def test_resolve_symbols_to_strings_includes_unparsed_source(self):
+        bad_node = ast.parse("foo(x)", mode="eval").body
+        with self.assertRaises(TypeError) as ctx:
+            parser_helpers.resolve_symbols_to_strings(bad_node)
+        self.assertIn("'foo(x)'", str(ctx.exception))
+
+        with self.assertRaises(TypeError) as ctx:
+            parser_helpers.resolve_symbols_to_strings(None)
+        self.assertIn("None", str(ctx.exception))
+
+    def test_get_function_definition_includes_unparsed_source(self):
+        tree = ast.parse("x = 1")
+        with self.assertRaises(ValueError) as ctx:
+            parser_helpers.get_function_definition(tree)
+        self.assertIn("'x = 1'", str(ctx.exception))
+
+    def test_consume_call_arguments_includes_unparsed_source(self):
+        scope = symbol_scope.SymbolScope({"x": edge_models.InputSource(port="x")})
+        call = ast.parse("func(x, other_func(y))", mode="eval").body
+        assert isinstance(call, ast.Call)
+        node = helper_models.LabeledRecipe(
+            label="func_0",
+            recipe=atomic_recipe.AtomicRecipe(
+                reference=makers.make_reference(),
+                inputs=["a", "b"],
+                outputs=["out"],
+            ),
+        )
+        with self.assertRaises(TypeError) as ctx:
+            parser_helpers.consume_call_arguments(scope, call, node, {})
+        self.assertIn("'other_func(y)'", str(ctx.exception))
+
+    def test_workflow_parser_errors_include_unparsed_source(self):
+        def bad_rhs(x):
+            y = x + 1
+            return y
+
+        with self.assertRaises(ValueError) as ctx:
+            workflow_parser.parse_workflow(bad_rhs)
+        self.assertIn("'x + 1'", str(ctx.exception))
+
+        def bad_condition(x):
+            if x:  # noqa: SIM108
+                y = std.identity(x)
+            else:
+                y = std.identity(x)
+            return y
+
+        with self.assertRaises(ValueError) as ctx:
+            workflow_parser.parse_workflow(bad_condition)
+        self.assertIn("'x'", str(ctx.exception))
+
+        def bad_stmt(x):
+            assert x
+            y = std.identity(x)
+            return y
+
+        with self.assertRaises(TypeError) as ctx:
+            workflow_parser.parse_workflow(bad_stmt)
+        self.assertIn("'assert x'", str(ctx.exception))
+
+        def bad_except(x):
+            try:
+                y = std.identity(x)
+            except std.identity:
+                y = std.identity(x)
+            return y
+
+        with self.assertRaises(ValueError) as ctx:
+            workflow_parser.parse_workflow(bad_except)
+        self.assertIn("'std.identity'", str(ctx.exception))

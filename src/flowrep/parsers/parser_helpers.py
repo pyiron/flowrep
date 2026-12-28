@@ -88,12 +88,22 @@ def _ensure_allowed(
         )
 
 
+def format_ast(node: ast.AST | None) -> str:
+    """Format an AST node as readable source text for parser error messages."""
+    if node is None:
+        return "None"
+    try:
+        return f"'{ast.unparse(node)}'"
+    except Exception:
+        return ast.dump(node)
+
+
 def get_function_definition(tree: ast.Module) -> ast.FunctionDef:
     if len(tree.body) == 1 and isinstance(tree.body[0], ast.FunctionDef):
         return tree.body[0]
     raise ValueError(
         f"Expected ast to receive a single function definition, but got a body of "
-        f"{[type(t) for t in tree.body]}"
+        f"{[type(t) for t in tree.body]}: {format_ast(tree)}"
     )
 
 
@@ -165,7 +175,8 @@ def resolve_symbols_to_strings(
     else:
         raise TypeError(
             f"Expected to receive a symbol or tuple of symbols from ast.Name or "
-            f"ast.Tuple, but could not parse this from {type(node)}."
+            f"ast.Tuple, but could not parse this from {type(node)} "
+            f"({format_ast(node)})."
         )
 
 
@@ -227,7 +238,7 @@ def consume_call_arguments(
                 f"Workflow python definitions can only interpret function calls with "
                 f"symbolic input or literal constants; for input '{consumer_port}' of "
                 f"node '{child.label}' found un-parseable "
-                f"{type(arg_node).__name__}."
+                f"{type(arg_node).__name__}: {format_ast(arg_node)}."
             )
         if condition_bindings is not None:
             _bind_condition_constant(

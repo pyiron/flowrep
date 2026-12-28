@@ -38,15 +38,17 @@ def parse_case(
     """
     if not isinstance(test, ast.Call):
         raise ValueError(
-            "Test conditions must be a function call, but got " f"{type(test).__name__}"
+            f"Test conditions must be a function call, but got "
+            f"{type(test).__name__}: {parser_helpers.format_ast(test)}"
         )
     chain_parser.reject_method_call(test, symbol_map)
 
     condition = atomic_parser.get_labeled_recipe(test, set(), scope, info_factory)
     if len(condition.recipe.outputs) != 1:
         raise ValueError(
-            f"If/elif condition must return exactly one value (and it had better be "
-            f"truthy), but got {condition.recipe.outputs}"
+            f"If/elif condition {parser_helpers.format_ast(test)} must return "
+            f"exactly one value (and it had better be truthy), but got "
+            f"{condition.recipe.outputs}"
         )
 
     # A flow-control recipe has no room to host a peer, so an attribute argument
