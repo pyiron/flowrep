@@ -104,7 +104,7 @@ def _parse_exception_types(
         if not isinstance(exc_class, type) or not issubclass(exc_class, BaseException):
             raise ValueError(
                 f"Except handler must catch exception types, but resolved "
-                f"{ast.dump(node)} to {exc_class!r}"
+                f"{parser_helpers.format_ast(node)} to {exc_class!r}"
             )
         exception_records.append(exc_info)
     return exception_records

@@ -326,4 +326,7 @@ def _infer_node_name(node: base_models.NodeRecipe, ast_call: ast.expr) -> str:
         proximate_attribute_name = ast_call.attr
         return proximate_attribute_name
     else:
-        raise ValueError(f"Unexpected node type: {type(ast_call)}")
+        raise ValueError(
+            f"Unexpected node type: {type(ast_call)} "
+            f"({parser_helpers.format_ast(ast_call)})"
+        )
